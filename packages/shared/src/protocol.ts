@@ -147,6 +147,8 @@ export type ClientMessage =
   /** this player is using the gamepad's on-screen keyboard: give them more time to answer */
   | { t: "padkb"; on: boolean }
   | { t: "quit" }
+  /** host, results screen: another game with the same settings and players */
+  | { t: "restart" }
   /** host: play the music on another device */
   | { t: "device"; deviceId: string }
   | { t: "next" };

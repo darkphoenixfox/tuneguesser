@@ -544,7 +544,7 @@ function Game({ saved, onLeave, solo }: { saved: Saved; onLeave: () => void; sol
         onLeaveLocal={(key) => { const l = locals.find((x) => x.key === key); if (l?.playerId) send({ t: "leaveLocal", playerId: l.playerId }); saveLocals((cur) => cur.filter((x) => x.key !== key)); }} onStart={() => send({ t: "start" })} onLeave={quit} />}
       {state.phase === "playing" && <Playing send={send} slot={slot} barSlot={barSlot} answerSlotRefs={answerSlotRefs.slice(0, Math.max(1, locals.length))} setFieldSlot={setFieldSlot} follow={saved.youtube ? yt.follow : undefined} state={state} endsAt={endsAt} guessEndsAt={guessEndsAt} onSkip={() => send({ t: "skip" })} onPause={() => send({ t: "pause" })} />}
       {state.phase === "reveal" && <Reveal state={state} send={send} slot={slot} onNext={() => send({ t: "next" })} />}
-      {state.phase === "finished" && <Finished state={state} onLeave={quit} />}
+      {state.phase === "finished" && <Finished state={state} onLeave={quit} onRestart={() => send({ t: "restart" })} />}
       {locals.map((l, i) => (
         <Play key={l.key} embedded keys={i === 0} named={!solo} hotkey={locals.length > 1 ? i + 1 : undefined} slot={answerSlots[i] ?? null} fieldSlot={fieldSlot} localIds={localIds} hostToken={saved.token}
           saved={{ code: saved.code, name: l.name, playerId: l.playerId }}
@@ -747,7 +747,7 @@ function Reveal({ state, onNext, send, slot }: { state: RoomState; onNext: () =>
   );
 }
 
-function Finished({ state, onLeave }: { state: RoomState; onLeave: () => void }) {
+function Finished({ state, onLeave, onRestart }: { state: RoomState; onLeave: () => void; onRestart: () => void }) {
   const sorted = [...state.players].sort((a, b) => b.score - a.score);
   const ms = useGameClock(state);
   return (
@@ -758,7 +758,8 @@ function Finished({ state, onLeave }: { state: RoomState; onLeave: () => void })
       </ol>
       {ms !== null && <p className="muted finish-time">{t("Time: {time}", { time: fmtTime(ms) })}</p>}
       <HighScoreTable state={state} />
-      <button className="btn big" onClick={onLeave}>{t("New game")}</button>
+      <button className="btn big" onClick={onRestart}>🔁 {t("Play again")}</button>
+      <button className="btn ghost" onClick={onLeave}>{t("New game")}</button>
     </div>
   );
 }

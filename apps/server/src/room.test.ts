@@ -329,6 +329,24 @@ describe("Room (buzzer game)", () => {
     expect(music.played.length).toBe(2); // next song started
   });
 
+  it("restart: same players and settings, scores back to zero, a new game starts", async () => {
+    const { room } = make(1);
+    const a = room.addPlayer("A")!;
+    room.addPlayer("B");
+    await room.start();
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(room.state().phase).toBe("finished");
+    room.players.get(a)!.score = 7;
+    await room.restart();
+    const st = room.state();
+    expect(st.phase).toBe("playing");
+    expect(st.round).toBe(1);
+    expect(st.players.map((p) => p.name)).toEqual(["A", "B"]);
+    expect(st.players.every((p) => p.score === 0)).toBe(true);
+    await room.restart(); // ignored while a game is running
+    expect(room.state().round).toBe(1);
+  });
+
   it("a timeout reveal does not interrupt the music; the music stops only when the game ends", async () => {
     const { room, music } = make(1);
     room.addPlayer("A");

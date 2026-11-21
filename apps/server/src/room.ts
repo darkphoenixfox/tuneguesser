@@ -313,6 +313,31 @@ export class Room {
     await this.nextRound();
   }
 
+  /** Another game with the same settings and players (only from the results screen). Players who left stay out. */
+  async restart(): Promise<void> {
+    if (this.phase !== "finished") return;
+    for (const [id, p] of this.players) {
+      if (!p.connected) { this.players.delete(id); this.hostPlayerIds.delete(id); continue; }
+      Object.assign(p, { score: 0, attemptsUsed: 0, skipVote: false, streak: 0, gain: { title: 0, artist: 0 } });
+    }
+    this.played.clear();
+    this.board = undefined;
+    this.finishMs = undefined;
+    this.gameStartedAt = undefined;
+    this.pausedMs = 0;
+    this.pauseStartedAt = undefined;
+    this.found = {};
+    this.lastScore = undefined;
+    this.reveal = undefined;
+    this.current = undefined;
+    this.guesser = undefined;
+    this.paused = false;
+    this.musicPaused = false;
+    this.slowInput.clear();
+    this.phase = "lobby";
+    try { await this.start(); } catch (e) { this.onChange(); throw e; }
+  }
+
   /** The game ended by itself: save the results (rounds: everyone's points; target score: those who got there, with the time). */
   private saveResults() {
     if (this.board || !this.onFinish) return;

@@ -438,6 +438,7 @@ wss.on("connection", (ws) => {
         else if (m.t === "leaveLocal" && typeof m.playerId === "string") room.leaveHostPlayer(m.playerId);
         else if (m.t === "pause") room.togglePause();
         else if (m.t === "device" && typeof m.deviceId === "string") await room.setDevice(m.deviceId.slice(0, 80));
+        else if (m.t === "restart") await room.restart();
         else if (m.t === "quit") { await room.stop(); rooms.delete(room.code); }
         else if (m.t === "next" && room.state().phase === "reveal") await room.nextRound();
       }
