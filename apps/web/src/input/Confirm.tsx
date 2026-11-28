@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Glyph } from "./Glyph";
-import { onPadMenuButton, setMenuMode, usePad } from "./pad";
+import { onPadMenuButton, realPadConnected, recentEnter, setMenuMode, usePad } from "./pad";
 import { t } from "../i18n";
 
 /**
@@ -16,7 +16,12 @@ export function Confirm({ message, confirmLabel, cancelLabel = t("Back to game")
     setMenuMode(true); // the pad belongs to this dialog now
     const off = onPadMenuButton((b) => {
       document.documentElement.dataset.pad = "1";
-      if (b === "a") live.current.onConfirm();
+      if (b === "a") {
+        if (recentEnter()) return; // the Enter key already pressed the focused button
+        const f = document.activeElement;
+        if (!realPadConnected() && f instanceof HTMLButtonElement && f.closest(".confirm")) f.click(); // a TV remote's OK presses what is focused
+        else live.current.onConfirm();
+      }
       else if (b === "b" || b === "start") live.current.onCancel();
     });
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); live.current.onCancel(); } };

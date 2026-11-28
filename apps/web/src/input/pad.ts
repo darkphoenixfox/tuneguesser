@@ -27,6 +27,9 @@ const set = (n: Snap) => {
   store.forEach((l) => l());
 };
 
+/** An Android TV remote can register as a "gamepad" too: it is not one (no glyphs, no pad navigation). */
+const realPad = (p: Gamepad) => !/remote|keyboard|mouse|consumer|infrared|\bir\b|hdmi|cec/i.test(p.id) && (p.mapping === "standard" || /xbox|x-box|playstation|dualshock|dualsense|gamepad|controller|045e|054c/i.test(p.id));
+
 function pads(): Gamepad[] {
   try { return [...(navigator.getGamepads?.() ?? [])].filter((p): p is Gamepad => !!p && p.connected); } catch { return []; }
 }
@@ -34,7 +37,8 @@ function pads(): Gamepad[] {
 function poll() {
   const list = pads();
   if (list.length === 0) { raf = 0; down = new Set(); set({ connected: false, layout: snap.layout }); return; }
-  set({ connected: true, layout: layoutOf(list[0]!.id) });
+  const real = list.find(realPad); // a TV remote that registers as a gamepad still drives the menus, but is no Xbox pad (no glyphs)
+  set({ connected: !!real, layout: real ? layoutOf(real.id) : snap.layout });
   const now = performance.now();
   const cur = new Set<number>();
   for (const p of list) p.buttons.forEach((b, i) => { if (b.pressed && NAMES[i]) cur.add(i); });
@@ -61,3 +65,11 @@ if (typeof window !== "undefined") {
 export const usePad = (): Snap => useSyncExternalStore((cb) => { store.add(cb); return () => void store.delete(cb); }, () => snap);
 export const onPadButton = (l: (b: PadButtonName) => void) => { listeners.add(l); return () => void listeners.delete(l); };
 export const onPadMenuButton = (l: (b: PadButtonName) => void) => { menuListeners.add(l); return () => void menuListeners.delete(l); };
+
+/** True while a real gamepad (not a TV remote that registers as one) is connected. */
+export const realPadConnected = () => snap.connected;
+
+/** An Enter key press seen a moment ago: a pad "A" right after it is the same press (a TV remote reports both). */
+let enterAt = -1e9;
+export const markEnter = () => { enterAt = performance.now(); };
+export const recentEnter = () => performance.now() - enterAt < 400;
